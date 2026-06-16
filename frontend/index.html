@@ -59,12 +59,23 @@
 
       <aside class="side-panel">
         <h2>新增修复项目</h2>
+        <div class="stepper">
+          <div class="step active" data-step="1">
+            <span class="step-num">1</span>
+            <span class="step-label">送修与藏品信息</span>
+          </div>
+          <div class="step-line"></div>
+          <div class="step" data-step="2">
+            <span class="step-num">2</span>
+            <span class="step-label">损伤与存放</span>
+          </div>
+        </div>
         <form id="intakeForm" class="form-grid">
-          <label class="full">
+          <label class="full" data-step="1">
             题名
             <input name="title" required value="明清契约文书一组" />
           </label>
-          <label>
+          <label data-step="1">
             载体类型
             <select name="materialType">
               <option>古籍</option>
@@ -74,36 +85,19 @@
               <option>地图</option>
             </select>
           </label>
-          <label>
+          <label data-step="1">
             年代
             <input name="era" value="清末" />
           </label>
-          <label>
+          <label data-step="1">
             数量
             <input name="volumeCount" type="number" min="1" value="18" />
           </label>
-          <label>
+          <label data-step="1">
             馆藏号
             <input name="code" value="DA-QM-118" />
           </label>
-          <label>
-            损伤等级
-            <select name="damageLevel">
-              <option>轻度</option>
-              <option selected>中度</option>
-              <option>重度</option>
-              <option>濒危</option>
-            </select>
-          </label>
-          <label>
-            优先级
-            <select name="priority">
-              <option value="normal">普通</option>
-              <option value="urgent">加急</option>
-              <option value="low">低</option>
-            </select>
-          </label>
-          <label>
+          <label data-step="1">
             来源
             <select name="source">
               <option>馆藏修复</option>
@@ -112,23 +106,58 @@
               <option>委托修复</option>
             </select>
           </label>
-          <label>
-            存放位置
-            <input name="storagePlace" value="待修复架 C-01" />
-          </label>
-          <label>
+          <label class="full" data-step="1">
             送修单位
             <input name="ownerUnit" required value="区档案馆" />
           </label>
-          <label>
+          <label data-step="1">
             联系人
             <input name="contactName" required value="赵老师" />
           </label>
-          <label>
+          <label data-step="1">
             电话
             <input name="contactPhone" value="13700003333" />
           </label>
-          <button class="primary-btn full" type="submit">创建项目</button>
+          <label data-step="2">
+            损伤等级
+            <select name="damageLevel">
+              <option>轻度</option>
+              <option selected>中度</option>
+              <option>重度</option>
+              <option>濒危</option>
+            </select>
+          </label>
+          <label data-step="2">
+            优先级
+            <select name="priority">
+              <option value="normal">普通</option>
+              <option value="urgent">加急</option>
+              <option value="low">低</option>
+            </select>
+          </label>
+          <label class="full" data-step="2">
+            存放位置
+            <input name="storagePlace" value="待修复架 C-01" />
+          </label>
+          <div class="summary-block full" data-step="2">
+            <h4>已填信息确认</h4>
+            <dl class="summary-list">
+              <dt>题名</dt><dd data-summary="title"></dd>
+              <dt>载体类型</dt><dd data-summary="materialType"></dd>
+              <dt>年代</dt><dd data-summary="era"></dd>
+              <dt>数量</dt><dd data-summary="volumeCount"></dd>
+              <dt>馆藏号</dt><dd data-summary="code"></dd>
+              <dt>来源</dt><dd data-summary="source"></dd>
+              <dt>送修单位</dt><dd data-summary="ownerUnit"></dd>
+              <dt>联系人</dt><dd data-summary="contactName"></dd>
+              <dt>电话</dt><dd data-summary="contactPhone"></dd>
+            </dl>
+          </div>
+          <div class="step-actions full">
+            <button type="button" class="secondary-btn" id="prevStepBtn">上一步</button>
+            <button type="button" class="primary-btn" id="nextStepBtn">下一步</button>
+            <button type="submit" class="primary-btn" id="submitBtn">创建项目</button>
+          </div>
           <p id="formMessage" class="form-message"></p>
         </form>
       </aside>

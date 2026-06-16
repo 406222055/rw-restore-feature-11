@@ -1,7 +1,11 @@
+const STORAGE_KEY = 'rw-intake-form-draft';
+
 const state = {
   dashboard: null,
   statusFilter: 'all',
-  pendingSubmit: null
+  pendingSubmit: null,
+  currentStep: 1,
+  totalSteps: 2
 };
 
 const money = new Intl.NumberFormat('zh-CN', {
@@ -15,6 +19,12 @@ const els = {
   refreshBtn: document.querySelector('#refreshBtn'),
   intakeForm: document.querySelector('#intakeForm'),
   formMessage: document.querySelector('#formMessage'),
+  prevStepBtn: document.querySelector('#prevStepBtn'),
+  nextStepBtn: document.querySelector('#nextStepBtn'),
+  submitBtn: document.querySelector('#submitBtn'),
+  stepperSteps: document.querySelectorAll('.stepper .step'),
+  stepLine: document.querySelector('.step-line'),
+  summaryItems: document.querySelectorAll('[data-summary]'),
   projectList: document.querySelector('#projectList'),
   totalProjects: document.querySelector('#totalProjects'),
   activeProjects: document.querySelector('#activeProjects'),
@@ -172,19 +182,132 @@ function formValues(form) {
   return Object.fromEntries(new FormData(form).entries());
 }
 
+function saveDraft() {
+  const data = formValues(els.intakeForm);
+  data._step = state.currentStep;
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  } catch (e) {}
+}
+
+function loadDraft() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    return JSON.parse(raw);
+  } catch (e) {
+    return null;
+  }
+}
+
+function clearDraft() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (e) {}
+}
+
+function applyDraftToForm(draft) {
+  if (!draft) return;
+  const fields = els.intakeForm.elements;
+  for (const [key, value] of Object.entries(draft)) {
+    if (key === '_step') continue;
+    if (fields[key]) {
+      fields[key].value = value;
+    }
+  }
+}
+
+function validateStep(stepNum) {
+  const stepFields = els.intakeForm.querySelectorAll(`[data-step="${stepNum}"]`);
+  for (const field of stepFields) {
+    const inputs = field.querySelectorAll('input[required], select[required], textarea[required]');
+    for (const input of inputs) {
+      if (!input.value.trim()) {
+        const labelText = field.firstChild?.textContent?.trim() || field.textContent?.trim()?.split('\n')[0] || '必填项';
+        els.formMessage.textContent = `请填写：${labelText}`;
+        input.focus();
+        return false;
+      }
+    }
+  }
+  return true;
+}
+
+function updateSummary() {
+  const data = formValues(els.intakeForm);
+  els.summaryItems.forEach(item => {
+    const key = item.dataset.summary;
+    item.textContent = data[key] || '未填写';
+  });
+}
+
+function renderStep() {
+  const step = state.currentStep;
+
+  els.intakeForm.classList.remove('step-1', 'step-2');
+  els.intakeForm.classList.add(`step-${step}`);
+
+  els.stepperSteps.forEach(stepEl => {
+    const stepNum = Number(stepEl.dataset.step);
+    stepEl.classList.remove('active', 'done');
+    if (stepNum < step) {
+      stepEl.classList.add('done');
+    } else if (stepNum === step) {
+      stepEl.classList.add('active');
+    }
+  });
+
+  if (els.stepLine) {
+    els.stepLine.classList.toggle('done', step > 1);
+  }
+
+  els.prevStepBtn.style.display = step <= 1 ? 'none' : '';
+  els.nextStepBtn.style.display = step >= state.totalSteps ? 'none' : '';
+  els.submitBtn.style.display = step < state.totalSteps ? 'none' : '';
+
+  if (step === state.totalSteps) {
+    updateSummary();
+  }
+
+  saveDraft();
+}
+
+function goToStep(stepNum) {
+  if (stepNum < 1 || stepNum > state.totalSteps) return;
+  state.currentStep = stepNum;
+  renderStep();
+}
+
+function nextStep() {
+  if (!validateStep(state.currentStep)) return;
+  els.formMessage.textContent = '';
+  goToStep(state.currentStep + 1);
+}
+
+function prevStep() {
+  els.formMessage.textContent = '';
+  goToStep(state.currentStep - 1);
+}
+
 async function submitIntake(event) {
   event.preventDefault();
   els.formMessage.textContent = '';
+  els.submitBtn.disabled = true;
   try {
     await request('/api/projects', {
       method: 'POST',
       body: JSON.stringify(formValues(els.intakeForm))
     });
     els.formMessage.textContent = '项目已创建';
+    clearDraft();
     els.intakeForm.reset();
+    goToStep(1);
     await loadDashboard();
   } catch (error) {
     els.formMessage.textContent = error.message;
+    saveDraft();
+  } finally {
+    els.submitBtn.disabled = false;
   }
 }
 
@@ -313,6 +436,27 @@ async function submitAction(event) {
   }
 }
 
+function initIntakeForm() {
+  const draft = loadDraft();
+  if (draft) {
+    applyDraftToForm(draft);
+    if (draft._step && draft._step >= 1 && draft._step <= state.totalSteps) {
+      state.currentStep = draft._step;
+    }
+  }
+  renderStep();
+
+  els.intakeForm.addEventListener('input', () => {
+    saveDraft();
+    if (state.currentStep === state.totalSteps) {
+      updateSummary();
+    }
+  });
+
+  els.prevStepBtn.addEventListener('click', prevStep);
+  els.nextStepBtn.addEventListener('click', nextStep);
+}
+
 els.refreshBtn.addEventListener('click', loadDashboard);
 els.statusFilter.addEventListener('change', event => {
   state.statusFilter = event.target.value;
@@ -324,6 +468,7 @@ els.actionForm.addEventListener('submit', submitAction);
 els.closeDialogBtn.addEventListener('click', () => els.actionDialog.close());
 els.dialogCancelBtn.addEventListener('click', () => els.actionDialog.close());
 
+initIntakeForm();
 loadDashboard().catch(error => {
   els.projectList.innerHTML = `<div class="empty">${escapeHtml(error.message)}</div>`;
 });
